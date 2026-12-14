@@ -71,13 +71,19 @@ You can do this via the **File Editor** add-on, **Samba**, **SSH**, or the **VS 
 
 **Step 2 — Configure your settings**
 
-Open `now_showing.html` and update these values near the top of the `<script>` section:
+Open `now_showing.html` and set your Jellyfin entity near the top of the `<script>` section:
 
 ```javascript
-const HA_URL = 'http://YOUR_HA_IP:8123';           // Your Home Assistant URL
-const HA_TOKEN='YOUR_L...OKEN';    // HA long-lived access token
 const JELLYFIN_ENTITY = 'media_player.jellyfin';    // Your Jellyfin media_player entity ID
 ```
+
+Your Home Assistant URL and long-lived access token are passed in the page address rather than edited into the file. Put them after a `#` so the browser keeps them on the device and never sends them to the server or its logs:
+
+```
+http://YOUR_HA_IP:8123/local/now_showing.html#ha_url=http://YOUR_HA_IP:8123&token=YOUR_LONG_LIVED_ACCESS_TOKEN
+```
+
+`ha_url` is optional when the page is served by the same Home Assistant instance. The older `?ha_url=...&token=...` form still works, but anything after `?` can end up in server logs and browser history, so the `#` form is safer.
 
 To create a long-lived access token:
 1. Go to your HA profile (click your name in the sidebar)
@@ -86,7 +92,7 @@ To create a long-lived access token:
 
 **Step 3 — Open it**
 
-Navigate to `http://YOUR_HA_IP:8123/local/now_showing.html` in a browser to test it. If Jellyfin is playing something, you should see the poster appear.
+Open the address from Step 2 in a browser to test it. If Jellyfin is playing something, you should see the poster appear.
 
 **Step 4 (Optional) — Set up the automation**
 
@@ -99,14 +105,14 @@ If you want a Fully Kiosk Browser tablet to automatically switch to the Now Show
 |---|---|---|
 | **Jellyfin entity** | `entity_id: media_player.jellyfin` (appears in triggers and conditions) | Go to **Developer Tools → States**, search for your Jellyfin player. Look for a `media_player.*` entity whose state changes to `playing` when Jellyfin plays something. |
 | **Fully Kiosk device ID** | `device_id: YOUR_FULLY_KIOSK_DEVICE_ID` (appears 2 times) | Go to **Settings → Devices**, find your Fully Kiosk tablet, and copy the device ID from the URL (the long string after `/device/`). |
-| **Now Showing URL** | `url:` in the first action | Change to `http://YOUR_HA_IP:8123/local/now_showing.html` |
+| **Now Showing URL** | `url:` in the first action | Change to the address from Step 2, including your `#ha_url=...&token=...` part |
 | **Dashboard URL** | `url:` in the second action | Change to the URL of the dashboard you want to return to after playback stops (e.g., `http://YOUR_HA_IP:8123/lovelace/0`). |
 
 ---
 
 ## How It Works
 
-- Polls Home Assistant's API every 5 seconds for the Jellyfin `media_player` entity state
+- Polls Home Assistant's API every 5 seconds for the Jellyfin `media_player` entity state (a poll is skipped while the previous one is still waiting)
 - Displays the current media's poster art as a full-bleed background
 - Shows title, episode info (for TV), and playback state
 - When nothing is playing, shows an idle "Waiting for playback" state
@@ -126,7 +132,7 @@ The panel auto-dismisses after 8 seconds, or tap again to close it.
 
 ---
 
-## Customization
+## Customisation
 
 | Setting | Where | Default |
 |---------|-------|---------|
@@ -149,6 +155,16 @@ If you're using a landscape/widescreen display instead of a portrait tablet, set
 - **Blank poster**: Check that your HA token is valid and the Jellyfin `entity_picture` URLs are accessible from the device
 - **Nothing showing while Jellyfin is playing**: Verify your `JELLYFIN_ENTITY` matches the entity ID in Developer Tools → States
 - **Automation not triggering**: Confirm your Jellyfin `media_player` entity state changes correctly when playback starts/stops. Check **Developer Tools → States** to monitor state changes.
+
+---
+
+## Development
+
+The page has no build step. Its small helper functions are tested with Node 20 or later:
+
+```
+node --test test/helpers.test.mjs
+```
 
 ---
 
